@@ -1,0 +1,296 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id               String            @id @default(cuid())
+  projectType      String            @default("novel")
+  title            String
+  genre            String
+  premise          String
+  targetAudience   String
+  protagonist      String
+  antagonist       String
+  worldSetting     String
+  coreConflict     String
+  tone             String
+  styleGuide       String
+  volumeCount      Int               @default(1)
+  chapterCount     Int               @default(20)
+  wordsPerChapter  Int               @default(2000)
+  dailyWordTarget  Int               @default(3000)
+  lockedSettings   String            @default("[]")
+  thesisAbstract   String            @default("")
+  thesisDirectory  String            @default("")
+  thesisReferences String            @default("")
+  thesisMethods    String            @default("")
+  thesisFindings   String            @default("")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  characters       Character[]
+  worldItems       WorldItem[]
+  outlines         Outline[]
+  chapters         Chapter[]
+  chapterVersions  ChapterVersion[]
+  researchNotes    ResearchNote[]
+  foreshadowings   Foreshadowing[]
+  summaries        ProjectSummary[]
+  writingChecks    WritingCheck[]
+  aiRequestLogs    AIRequestLog[]
+  conversations    ConversationMessage[]
+  memorySummaries  ConversationSummary[]
+
+  @@index([createdAt])
+  @@index([projectType])
+}
+
+model Character {
+  id           String   @id @default(cuid())
+  projectId    String
+  name         String
+  role         String
+  appearance   String   @default("")
+  personality  String   @default("")
+  motivation   String   @default("")
+  ability      String   @default("")
+  weakness     String   @default("")
+  relationship String   @default("")
+  arc          String   @default("")
+  notes        String   @default("")
+  isLocked     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model WorldItem {
+  id        String   @id @default(cuid())
+  projectId String
+  title     String
+  category  String
+  content   String
+  isLocked  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([category])
+}
+
+model Outline {
+  id        String      @id @default(cuid())
+  projectId String
+  type      String
+  title     String
+  content   String
+  version   Int         @default(1)
+  isActive  Boolean     @default(false)
+  createdAt DateTime    @default(now())
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, type, isActive])
+}
+
+model Chapter {
+  id              String           @id @default(cuid())
+  projectId       String
+  index           Int
+  title           String
+  summary         String           @default("")
+  detailedOutline String           @default("")
+  content         String           @default("")
+  status          String           @default("planned")
+  wordCount       Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions        ChapterVersion[]
+  foreshadowings  Foreshadowing[]
+  writingChecks   WritingCheck[]
+
+  @@unique([projectId, index])
+  @@index([projectId, status])
+}
+
+model ChapterVersion {
+  id         String   @id @default(cuid())
+  projectId  String
+  chapterId  String
+  type       String
+  content    String
+  version    Int      @default(1)
+  changeNote String   @default("")
+  createdAt  DateTime @default(now())
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapter    Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([chapterId, createdAt])
+}
+
+model ResearchNote {
+  id        String   @id @default(cuid())
+  projectId String
+  query     String
+  title     String
+  summary   String
+  sourceUrl String   @default("")
+  sourceName String  @default("")
+  tags      String   @default("")
+  usedInChapterIds String @default("[]")
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model Foreshadowing {
+  id             String               @id @default(cuid())
+  projectId      String
+  chapterId      String?
+  title          String
+  description    String
+  plantedChapter Int?
+  revealChapter  Int?
+  status         String               @default("planted")
+  payoff         String               @default("")
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  project        Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapter        Chapter?             @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status])
+}
+
+model ProjectSummary {
+  id              String   @id @default(cuid())
+  projectId       String
+  chapterStart    Int
+  chapterEnd      Int
+  summary         String
+  characterStates String   @default("")
+  openThreads     String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, chapterEnd])
+}
+
+model AIConfig {
+  id               String   @id @default(cuid())
+  provider         String   @default("openai-compatible")
+  apiKeyEncrypted  String   @default("")
+  baseUrl          String   @default("https://api.openai.com/v1")
+  model            String   @default("gpt-4o-mini")
+  temperature      Float    @default(0.7)
+  maxTokens        Int      @default(4096)
+  enableWebSearch  Boolean  @default(false)
+  enableLongSummary Boolean @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model AIProviderConfig {
+  id                String         @id @default(cuid())
+  name              String
+  providerType      String         @default("openai-compatible")
+  baseUrl           String         @default("https://api.openai.com/v1")
+  apiKey            String         @default("")
+  model             String         @default("gpt-4o-mini")
+  temperature       Float          @default(0.7)
+  maxTokens         Int            @default(4096)
+  enableWebSearch   Boolean        @default(false)
+  enablePromptCache Boolean        @default(false)
+  promptCacheKey    String         @default("")
+  isDefault         Boolean        @default(false)
+  isActive          Boolean        @default(false)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  requestLogs       AIRequestLog[]
+
+  @@index([isActive])
+  @@index([isDefault])
+}
+
+model AIRequestLog {
+  id           String            @id @default(cuid())
+  projectId    String?
+  configId     String?
+  taskType     String
+  model        String
+  inputTokens  Int               @default(0)
+  outputTokens Int               @default(0)
+  cachedTokens Int               @default(0)
+  totalTokens  Int               @default(0)
+  latencyMs    Int               @default(0)
+  success      Boolean           @default(false)
+  errorMessage String            @default("")
+  createdAt    DateTime          @default(now())
+  project      Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  config       AIProviderConfig? @relation(fields: [configId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([configId, createdAt])
+  @@index([taskType])
+}
+
+model WritingCheck {
+  id          String   @id @default(cuid())
+  projectId   String
+  chapterId   String?
+  checkType   String
+  severity    String   @default("medium")
+  issue       String
+  suggestion  String
+  relatedText String   @default("")
+  resolved    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapter     Chapter? @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, resolved])
+  @@index([chapterId])
+  @@index([checkType])
+}
+
+model ConversationMessage {
+  id        String   @id @default(cuid())
+  projectId String
+  chapterId String?
+  role      String
+  taskType  String   @default("chat")
+  content   String
+  metadata  String   @default("{}")
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([projectId, chapterId])
+}
+
+model ConversationSummary {
+  id                   String   @id @default(cuid())
+  projectId            String
+  summaryType          String
+  title                String
+  content              String
+  sourceMessageStartId String?
+  sourceMessageEndId   String?
+  version              Int      @default(1)
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  project              Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, summaryType])
+  @@index([projectId, isActive])
+}

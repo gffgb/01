@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  background: #f7f7f5;
+}
+
+body {
+  min-height: 100vh;
+  color: #282521;
+  background:
+    linear-gradient(180deg, rgba(236, 234, 229, 0.9), rgba(247, 247, 245, 0.92)),
+    #f7f7f5;
+}
+
+textarea,
+input,
+select {
+  outline: none;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+}
